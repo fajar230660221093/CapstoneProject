@@ -7,19 +7,25 @@ export type {
 } from "@/lib/storage-shared";
 export { buildStoragePath, sanitizeFileName } from "@/lib/storage-shared";
 
-/** Buat tautan unduh sementara (berkas arsip bersifat privat). */
+export interface SignedUrlOptions {
+  /** Paksa unduh dengan nama berkas tertentu, atau true untuk unduh. */
+  download?: string | boolean;
+}
+
+/** Buat tautan sementara (berkas privat). Default 1 jam agar preview tidak cepat kedaluwarsa. */
 export async function createSignedUrl(
   bucket: StorageBucket,
   path: string,
-  expiresInSeconds = 300,
+  expiresInSeconds = 3600,
+  options?: SignedUrlOptions,
 ): Promise<string | null> {
   const supabase = await createClient();
   const { data, error } = await supabase.storage
     .from(bucket)
-    .createSignedUrl(path, expiresInSeconds);
+    .createSignedUrl(path, expiresInSeconds, options);
 
   if (error) {
-    console.error("Gagal membuat tautan unduh:", error.message);
+    console.error("Gagal membuat tautan berkas:", error.message);
     return null;
   }
   return data.signedUrl;

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowLeft, Download, FileText } from "lucide-react";
+import { ArrowLeft, FileText } from "lucide-react";
+import { FilePreviewDialog } from "@/components/app/file-preview-dialog";
 import { MoneyText } from "@/components/app/money-text";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -43,18 +44,16 @@ export async function AttachmentList({ attachments }: AttachmentListProps) {
                 : "-"}
             </p>
           </div>
-          {url ? (
-            <Button asChild variant="outline" size="sm">
-              <a href={url} target="_blank" rel="noreferrer">
-                <Download className="size-4" aria-hidden />
-                Unduh
-              </a>
-            </Button>
-          ) : (
-            <span className="text-xs text-muted-foreground">
-              Tautan gagal dibuat
-            </span>
-          )}
+          <FilePreviewDialog
+            fileName={attachment.file_name}
+            mimeType={attachment.mime_type}
+            previewUrl={url}
+            fileSizeLabel={
+              attachment.file_size
+                ? `${(attachment.file_size / 1024).toFixed(0)} KB`
+                : null
+            }
+          />
         </li>
       ))}
     </ul>

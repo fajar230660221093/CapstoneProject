@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Download, FileText } from "lucide-react";
+import { FilePreviewDialog } from "@/components/app/file-preview-dialog";
 import { PageHeader } from "@/components/app/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,10 +29,15 @@ export default async function DocumentDetailPage({
 
   const versions = (await listVersionsFor([id])).get(id) ?? [];
   const signedUrls = await Promise.all(
-    versions.map(async (version) => ({
-      version,
-      url: await createSignedUrl("documents", version.storage_path),
-    })),
+    versions.map(async (version) => {
+      const [previewUrl, downloadUrl] = await Promise.all([
+        createSignedUrl("documents", version.storage_path),
+        createSignedUrl("documents", version.storage_path, 3600, {
+          download: version.file_name,
+        }),
+      ]);
+      return { version, previewUrl, downloadUrl };
+    }),
   );
 
   const canArchive = canManageArchive(user.profile.role);
@@ -96,37 +102,49 @@ export default async function DocumentDetailPage({
         </CardHeader>
         <CardContent>
           <ul className="space-y-2">
-            {signedUrls.map(({ version, url }, index) => (
-              <li
-                key={version.id}
-                className="flex items-center gap-3 rounded-lg border bg-background px-3 py-2"
-              >
-                <FileText
-                  className="size-4 shrink-0 text-muted-foreground"
-                  aria-hidden
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">
-                    {version.file_name}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Versi {version.version_no}
-                    {version.file_size
-                      ? ` • ${(version.file_size / 1024).toFixed(0)} KB`
-                      : ""}
-                    {index === 0 ? " • terbaru" : ""}
-                  </p>
-                </div>
-                {url ? (
-                  <Button asChild variant="outline" size="sm">
-                    <a href={url} target="_blank" rel="noreferrer">
-                      <Download className="size-4" aria-hidden />
-                      Unduh
-                    </a>
-                  </Button>
-                ) : null}
-              </li>
-            ))}
+            {signedUrls.map(({ version, previewUrl, downloadUrl }, index) => {
+              const sizeLabel = version.file_size
+                ? `${(version.file_size / 1024).toFixed(0)} KB`
+                : null;
+              return (
+                <li
+                  key={version.id}
+                  className="flex items-center gap-3 rounded-lg border bg-background px-3 py-2"
+                >
+                  <FileText
+                    className="size-4 shrink-0 text-muted-foreground"
+                    aria-hidden
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium">
+                      {version.file_name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Versi {version.version_no}
+                      {sizeLabel ? ` • ${sizeLabel}` : ""}
+                      {index === 0 ? " • terbaru" : ""}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <FilePreviewDialog
+                      fileName={version.file_name}
+                      mimeType={version.mime_type}
+                      previewUrl={previewUrl}
+                      downloadUrl={downloadUrl}
+                      fileSizeLabel={sizeLabel}
+                    />
+                    {downloadUrl ? (
+                      <Button asChild variant="outline" size="sm">
+                        <a href={downloadUrl} target="_blank" rel="noreferrer">
+                          <Download className="size-4" aria-hidden />
+                          Unduh
+                        </a>
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </CardContent>
       </Card>
